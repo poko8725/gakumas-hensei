@@ -1,0 +1,15 @@
+# 本人の手持ちデータ
+my/
+# 権利が自分にないもの（ゲームの絵、wiki 由来のデータ）。公開リポジトリに入れない
+cache/
+data/data.json
+# 作業中にできるもの
+__pycache__/
+*.pyc
+.venv/
+window/
+log.txt
+error.txt
+result.txt
+*.zip
+*.mp4

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学マス編成</title>
+<style>
+:root{--bg:#12121f;--panel:#1c1d36;--panel2:#15162a;--line:#33345c;--text:#f1f1fb;--sub:#a9aac8;--accent:#a097ff;--vo:#f08aae;--da:#74b4f0;--vi:#f2c94c;--as:#8fd6a4;--ok:#6fd08c;--warn:#f0b860}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,"Hiragino Sans",sans-serif}
+button,input,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:rgba(18,18,31,.94);border-bottom:1px solid var(--line)}
+nav{max-width:980px;margin:auto;padding:12px 16px;display:flex;gap:6px;overflow-x:auto}
+nav button{border:0;background:none;padding:8px 18px;border-radius:99px;color:var(--sub);cursor:pointer;white-space:nowrap;font-weight:600}
+nav button.on{background:var(--accent);color:#15152b}
+main{max-width:980px;margin:auto;padding:18px 16px 80px}
+h2{font-size:16px;margin:28px 0 10px}h2:first-child{margin-top:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:10px}
+.sub{color:var(--sub);font-size:13px}.num{font-variant-numeric:tabular-nums}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start}
+.card.rental{border-color:var(--accent)}.card.check{border-color:var(--warn)}
+.thumb{width:112px;aspect-ratio:16/9;border-radius:8px;object-fit:cover;background:var(--panel2);display:grid;place-items:center;color:var(--sub);font-size:12px;font-weight:700}
+.name{font-weight:700;line-height:1.4}
+.tag{display:inline-block;border-radius:99px;padding:0 9px;font-size:12px;font-weight:700;color:#181828;margin-right:6px;line-height:20px;vertical-align:1px}
+.vo{background:var(--vo)}.da{background:var(--da)}.vi{background:var(--vi)}.as{background:var(--as)}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:12px;color:var(--sub);line-height:20px;margin-right:4px}
+ul.why{margin:6px 0 0;padding:0;list-style:none;font-size:13px;color:var(--sub)}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:5px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn.main{background:var(--accent);color:#15152b;border:0;font-weight:700;padding:11px 26px;font-size:16px}
+.btn.small{padding:1px 10px;font-size:12px;color:var(--sub)}.btn.on{border-color:var(--accent);color:var(--accent)}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:8px 28px;align-items:center}
+.big{font-size:44px;font-weight:800;line-height:1.1}.rank{font-size:30px;font-weight:800;color:var(--accent)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.box{background:var(--panel2);border-radius:12px;padding:12px;text-align:center}
+.box b{font-size:24px;display:block}
+.stat{display:grid;grid-template-columns:44px 70px 1fr 190px;gap:12px;align-items:center;margin:10px 0}
+.bar{height:16px;border-radius:9px;background:#26274a;position:relative}.bar i{position:absolute;inset:0 auto 0 0;border-radius:9px}.bar u{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff;border-radius:2px}
+.note{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:14px}.note.ok{border-color:var(--ok)}.note.warn{border-color:var(--warn)}
+table{border-collapse:collapse;width:100%}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--sub);font-weight:600;font-size:13px}
+td.r,th.r{text-align:right}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:34px 20px;text-align:center}.over .drop{border-color:var(--accent);background:var(--panel)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=number],input[type=search],select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+input[type=number]{width:110px}
+.own{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px}
+.own .card{grid-template-columns:84px 1fr;padding:9px;gap:10px}.own .thumb{width:84px}
+.idols{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:8px}
+.idol{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.idol.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+details summary{cursor:pointer;font-weight:700}.form{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#15152b;font-weight:700;border-radius:99px;padding:9px 22px;display:none;z-index:9;max-width:90vw}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.day{background:var(--panel2);border-radius:10px;padding:8px 10px;font-size:13px}.day b{font-size:14px}
+.day.exam{outline:1px solid var(--accent)}
+.busy{opacity:.45;pointer-events:none}
+@media(max-width:640px){.grid{grid-template-columns:1fr}.stat{grid-template-columns:40px 56px 1fr}.stat>:last-child{grid-column:1/-1}.big{font-size:36px}.hero{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><nav id="nav"></nav></header>
+<main id="main"></main>
+<div id="toast" role="status"></div>
+<input type="file" id="file" multiple accept="image/*,video/*" hidden>
+<script src="/engine.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), E = Engine;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = n => Math.round(n).toLocaleString('ja-JP'), sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + nf(Math.abs(n));
+const T = { vo: 'Vo', da: 'Da', vi: 'Vi', as: 'As' }, PLAN = { sense: 'センス', logic: 'ロジック', anomaly: 'アノマリー', free: 'フリー' };
+const tag = t => `<span class="tag ${t}">${T[t]}</span>`;
+let D, C = {}, st, thumbs = new Set(), tab = 'build', res = null, full = null, job = 0, busy = false, stamp = Date.now(), reading = null, err = '';
+let q = { text: '', type: '', idol: '', rar: 'SSR' };
+const worker = new Worker('/worker.js');
+worker.onmessage = ev => {
+  if (ev.data.id !== job) return;
+  if (ev.data.now) { res = ev.data.now; busy = false; }
+  if (ev.data.full) full = ev.data.full;
+  if (ev.data.error) { err = ev.data.error; busy = false; }
+  if (tab === 'build') draw();
+};
+const idolKey = i => i.title + '|' + i.chara;
+const idol = () => D.idols.find(i => idolKey(i) === st.idol);
+const owned = () => Object.keys(st.cards).length;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = 'none'), 3200); }
+let saving = Promise.resolve();
+function save() {
+  const body = JSON.stringify(st);
+  saving = saving.then(() => fetch('/api/save', { method: 'POST', body })).then(r => { if (!r.ok) throw 0; }).catch(() => toast('保存できませんでした。アプリを開き直してください'));
+  return saving;
+}
+function calc() {
+  res = busy ? res : res; full = null; err = '';
+  if (!idol() || owned() < 5) { res = null; busy = false; return; }
+  busy = true;
+  worker.postMessage({ id: ++job, title: st.idol, owned: st.cards, opt: { ...st.opts, fixed: st.fixed, ban: st.ban } });
+}
+function changed() { save(); calc(); draw(); }
+
+const thumb = id => thumbs.has(id) ? `<img class="thumb" src="/thumb/${id}.jpg?${stamp}" alt="">` : `<div class="thumb">${T[C[id].type]}・${C[id].rarity}</div>`;
+const pips = u => (u === 4 ? '完凸' : u + '凸');
+
+/* ---------- 編成 ---------- */
+function vBuild() {
+  const i = idol(), n = owned();
+  if (!n) return dropBox('まず、手持ちのサポートカードを読み込みます');
+  if (!i) return `<div class="panel" style="text-align:center;padding:36px"><p>育てるアイドルを選ぶと、編成が出ます。</p><button class="btn main" data-tab="idol">アイドルを選ぶ</button></div>`;
+  if (n < 5) return `<div class="panel">登録されているサポートカードが${n}枚です。5枚以上になると編成を計算します。</div>` + dropBox('続きのスクショを読み込みます');
+  const head = `<div class="row" style="margin-bottom:12px"><span class="name">【${esc(i.title)}】${esc(i.chara)}</span><span class="pill">${PLAN[i.plan]}・${esc(i.effect)}</span><button class="btn small" data-tab="idol">変える</button></div>`;
+  if (err) return head + `<div class="note warn">計算できませんでした：${esc(err)}</div>`;
+  if (!res) return head + '<div class="panel">計算しています…</div>';
+  const r = res, ev = r.eval, sum = r.stat.reduce((a, b) => a + b, 0), chk = Object.keys(st.cards).filter(k => st.cards[k].check).length;
+  return head + (D.trends[i.chara] ? '' : `<div class="note warn">${esc(i.chara)}は、まだH.I.Fに対応していないため、流行ラインと上位の採用数を使わずに計算しています。</div>`)
+    + (chk ? `<div class="note warn" style="margin-bottom:12px">Lvと凸数を読めなかったカードが${chk}枚あります（いまは0凸として計算）。<button class="btn small" data-tab="cards">直す</button></div>` : '')
+    + `<div class="${busy ? 'busy' : ''}">
+  <div class="panel hero"><div><div class="sub">予測ランク</div><div class="rank">${ev.rank}</div></div>
+    <div><div class="sub">到達予測の評価値</div><div class="big num">${nf(ev.total)}</div>
+    <div>${ev.toS5 ? `S5まであと <b class="num">${nf(ev.toS5)}</b>` : 'S5に届く見込みです'}<span class="sub">　${full ? `手持ちが全員完凸なら ${nf(full.total)}（${full.rank}）` : '完凸時を計算中…'}</span></div>
+    <div class="sub num">ステータス ${nf(ev.parts.stat)}＋スター性 ${nf(ev.parts.star)}＋本戦ラウンド1 ${nf(ev.parts.r1)}＋ラウンド2 ${nf(ev.parts.r2)}</div></div>
+  </div>
+  <div class="note">本戦のスコアとスター性は予測ではなく、下の「計算の前提」の値です（いまは ラウンド1 ${nf(opt('r1') / 1e4)}万・ラウンド2 ${nf(opt('r2') / 1e4)}万・スター性 ${nf(opt('star'))}）。<button class="btn small" data-act="prem">自分の値にする</button></div>
+  <h2>おすすめのサポートカード</h2><div class="grid">${r.cards.map(c => cardBox(c)).join('')}</div>
+  ${r.need.length ? `<div class="note">上限Lvまで育てた前提です。まだのカード：${r.need.map(x => `${esc(C[x.id].name)}（Lv${x.from}→${x.to}）`).join('、')}</div>` : ''}
+  <h2>次点の候補</h2><div class="grid">${r.next.map(c => cardBox(c, true)).join('') || '<div class="sub">ほかに使えるカードがありません</div>'}</div>
+  <h2>SPレッスン発生率</h2><div class="panel three">${E.S.map((s, k) => `<div class="box">${tag(s)}<b class="num">${Math.min(100, r.sp[k]).toFixed(1)}%</b><div class="sub">${r.cards.filter(c => c.spUp[k]).map(c => `${esc(C[c.id].name)} +${c.spUp[k]}%`).join('<br>') || 'カードによる上乗せなし'}${opt('hif') ? `<br>H.I.Fボーナス +${5 * opt('hif')}%` : ''}</div></div>`).join('')}</div>
+  <h2>最終ステータスの予測</h2><div class="panel"><div>合計 <span class="big num" style="font-size:30px">${nf(sum)}</span></div>${E.S.map((s, k) => statRow(r, s, k)).join('')}${lineNote(r)}</div>
+  ${r.grow.length ? `<h2>1凸すると伸びるカード</h2><div class="panel"><table>${r.grow.map(g => `<tr><td>${tag(C[g.id].type)}${esc(C[g.id].name)}</td><td>${pips(g.to)}にすると</td><td class="r num">評価値 ${sgn(g.diff)}</td></tr>`).join('')}</table></div>` : ''}
+  <h2>固有アイテムが発動する早さによる差</h2><div class="panel"><div class="three" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${r.timing.map(t => `<div class="box"><span class="sub">${t.name}</span><b class="num">${nf(t.total)}</b><span class="sub num">合計ステ ${nf(t.sum)}</span></div>`).join('')}</div><p class="sub" style="margin:10px 0 0">固有アイテムによるパラメータ上昇やドリンク追加の回数を、標準の1.5倍・1倍・半分・なしに変えたときの評価値です。</p></div>
+  ${memoryBlock(i)}
+  <h2>選抜試験のスコア配分</h2><div class="panel"><table><tr><th>試験</th><th>Vo</th><th>Da</th><th>Vi</th><th>狙うスコア</th></tr>${r.shares.map((s, k) => `<tr><td>選抜試験${k + 1}</td>${s.map(v => `<td class="num">${Math.round(v * 100)}%</td>`).join('')}<td class="num">${['約14,000', '約147,000', '約391,000'][k]}</td></tr>`).join('')}</table><p class="sub" style="margin:10px 0 0">狙うスコアは、スター性が上限まで増える目安です。</p></div>
+  <h2>マスの踏み方</h2><div class="panel week">${r.calendar.map(day).join('')}</div>
+  <h2>道中の注意</h2><div class="panel"><ul style="margin:0;padding-left:1.3em">${tips(r).map(t => `<li>${t}</li>`).join('')}</ul></div>
+  </div>${premise()}`;
+}
+function cardBox(c, next) {
+  const k = C[c.id], fx = st.fixed.includes(c.id);
+  return `<div class="card ${c.rental ? 'rental' : ''}">${thumb(c.id)}<div><div class="name">${tag(k.type)}${esc(k.name)}</div>
+    <div class="sub">${c.rental ? '<b style="color:var(--accent)">レンタル</b>・' : ''}${k.rarity}・Lv${c.lv}・${pips(c.uncap)}${c.pop ? `・上位採用 ${c.pop}/100` : ''}</div>
+    <div>${next ? `「${esc(C[c.swap].name)}」と入れ替えると <b class="num">${sgn(c.diff)}</b>` : `この編成での効き目 <b class="num">${nf(c.gain)}</b>`}</div>
+    <ul class="why">${c.why.slice(0, 4).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+    <div class="row" style="margin-top:8px">${c.rental ? '' : `<button class="btn small ${fx ? 'on' : ''}" data-fix="${c.id}">${fx ? '固定中' : '必ず入れる'}</button>`}<button class="btn small" data-ban="${c.id}">${c.rental ? 'これは借りない' : '使わない'}</button></div></div></div>`;
+}
+function statRow(r, s, k) {
+  const pct = v => Math.min(100, v / r.cap * 100), n = r.order ? r.order.indexOf(k) + 1 : 0, ok = r.stat[k] >= r.line[k];
+  return `<div class="stat">${tag(s)}<b class="num" style="font-size:19px">${nf(r.stat[k])}</b><div class="bar"><i style="width:${pct(r.stat[k])}%;background:var(--${s})"></i>${n ? `<u style="left:${pct(r.line[k])}%"></u>` : ''}</div>
+  <div class="sub num">パラメータボーナス ${r.para[k].toFixed(1)}%${n ? `<br><span style="color:var(--${ok ? 'ok' : 'warn'})">第${n}流行の目安 ${nf(r.line[k])}${ok ? ' をクリア' : ` に${nf(r.line[k] - r.stat[k])}不足`}</span>` : ''}</div></div>`;
+}
+function lineNote(r) {
+  let h = '';
+  const miss = E.S.filter((s, k) => r.stat[k] < r.line[k]).map(s => E.JP[s]);
+  if (r.order) h += `<div class="note ${miss.length ? 'warn' : 'ok'}">${miss.length ? `${miss.join('と')}が流行の目安に届いていません。本戦のスコアが落ちやすい形です。` : '3つとも流行の目安を超えています。'}<span class="sub">（白い線が目安）</span></div>`;
+  const cls = [0, 0, 0]; r.calendar.filter(d => d.kind === 'class').forEach(d => (cls[E.S.indexOf(d.s)] += d.v));
+  h += `<div class="note">授業の配分：${E.S.map((s, k) => cls[k] ? `${T[s]} +${cls[k]}` : '').filter(Boolean).join('／')}</div>`;
+  r.over.forEach((v, k) => { if (v > 0) h += `<div class="note warn">${E.JP[E.S[k]]}は上限${nf(r.cap)}を${nf(v)}超える見込みで、超えた分は無駄になります。試験の点はほかの能力のターンへ回してください。</div>`; });
+  return h;
+}
+const opt = k => st.opts[k] ?? E.DEFAULTS[k];
+function day(d) {
+  const t = { lesson: d => `公開レッスン<br>${tag(d.s)}`, class: d => `授業 +${d.v}<br>${tag(d.s)}${d.change ? '<span class="sub">チェンジあり</span>' : ''}`,
+    exam: d => `<b>選抜試験${d.no}</b><br><span class="sub num">Vo${Math.round(d.share[0] * 100)}・Da${Math.round(d.share[1] * 100)}・Vi${Math.round(d.share[2] * 100)}</span>`,
+    free: d => `<b>${d.pick}</b>${d.alt.length ? `<br><span class="sub">ほか：${d.alt.join('・')}</span>` : ''}` }[d.kind](d);
+  return `<div class="day ${d.kind}"><div class="sub">${d.d}</div>${t}</div>`;
+}
+function tips(r) {
+  const out = [], main = r.spLessons.indexOf(Math.max(...r.spLessons)), n = r.calendar.filter(d => d.kind === 'lesson' && d.s === E.S[main]).length, p = r.rate[main];
+  out.push(`${E.JP[E.S[main]]}レッスンを${n}回踏みます。${p >= .995 ? 'SPはほぼ毎回出る計算です。' : `すべてSPになる確率は約${Math.round(Math.pow(p, n) * 100)}%です（元からある約10%を含む）。外れたらやり直しも考えてください。`}`);
+  for (const c of r.cards) for (const e of C[c.id].effects) {
+    if (e.need && e.k !== 'other') out.push(`「${esc(C[c.id].name)}」の${e.src === 'item' ? '固有アイテム' : '能力'}は、${esc(e.need)}のときだけ働きます${e.max ? `（最大${e.max}回）` : ''}。`);
+  }
+  const cnt = (re, name) => { const a = r.cards.filter(c => C[c.id].effects.some(e => re.test(e.t || '') && e.k === 'flat')); if (a.length) out.push(`${name}で伸びるカードが${a.length}枚あります（${a.map(c => esc(C[c.id].name)).join('、')}）。機会を逃さないようにします。`); };
+  cnt(/_enhance$/, 'カードの強化'); cnt(/_delete$/, 'カードの削除'); cnt(/^change$/, 'カードのチェンジ'); cnt(/^custom$/, 'カスタマイズ'); cnt(/drink/, 'Pドリンクの獲得・交換');
+  return [...new Set(out)];
+}
+function memoryBlock(i) {
+  const m = E.memories(D, i, st.memories);
+  return `<h2>持ち込むメモリー</h2><div class="panel">${m.pick.length ? `<table>${m.pick.map(x => `<tr><td><b>${esc(x.m.name)}</b>${x.m.hif ? ' <span class="pill">H.I.Fアビリティ</span>' : ''}<div class="sub">${esc(x.m.note)}</div></td><td class="r sub">${x.n ? `上位採用 ${x.n}/100` : '上位での採用は少なめ'}</td></tr>`).join('')}</table>` : '<p style="margin:0 0 8px">メモリーを登録すると、ここに4枚選びます。<button class="btn small" data-tab="memory">登録する</button></p>'}
+  ${m.want.length ? `<p class="sub" style="margin:12px 0 4px">${esc(i.chara)}の上位100件で多いスキルカード（デッキの軸の目安）</p>${m.want.map(w => `<span class="pill" style="${w.have ? 'color:var(--ok);border-color:var(--ok)' : ''}">${esc(w.name)} ${w.n}</span>`).join(' ')}` : ''}</div>`;
+}
+const COUNTS = [['skill_get', 'スキルカードの獲得'], ['active_get', '　うちアクティブ'], ['mental_get', '　うちメンタル'], ['ssr_get', '　うちSSR'], ['effect_get', '　うち、おすすめ効果のカード'], ['genki_get', '　うち元気のカード'], ['skill_enhance', 'カードの強化'], ['skill_delete', 'カードの削除'], ['custom', 'カスタマイズ'], ['change', 'カードのチェンジ'], ['p_drink', 'Pドリンクの獲得（差し入れを除く）'], ['p_item', 'Pアイテムの獲得（サポートカード分を除く）']];
+let premOpen = false;
+function premise() {
+  const num = (k, l) => `<label for="o_${k}">${l}</label><input type="number" id="o_${k}" data-opt="${k}" value="${opt(k)}" min="0">`;
+  const sel = (k, l, xs) => `<label for="o_${k}">${l}</label><select id="o_${k}" data-opt="${k}">${xs.map(([v, t]) => `<option value="${v}" ${String(opt(k)) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const i = idol(), lend = D.cards.filter(c => c.rarity !== 'R' && (c.plan === 'free' || c.plan === i.plan));
+  return `<h2></h2><details class="panel" id="prem" ${premOpen ? 'open' : ''}><summary>計算の前提</summary><div class="form">
+  ${num('r1', '本戦ラウンド1のスコア')}${num('r2', '本戦ラウンド2のスコア')}${num('star', 'スター性（上限1335）')}
+  ${sel('levelMode', 'カードのLv', [['max', '上限まで育てた場合'], ['now', 'いまのLvのまま']])}
+  ${sel('rental', 'レンタル', [[true, 'あり（完凸を1枚）'], [false, 'なし']])}
+  <label for="o_rentalId">借りるカード</label><select id="o_rentalId" data-opt="rentalId"><option value="">いちばん伸びるもの</option>${lend.map(c => `<option value="${c.id}" ${opt('rentalId') === c.id ? 'selected' : ''}>${T[c.type]} ${esc(c.name)}</option>`).join('')}</select>
+  ${sel('popular', '上位での採用数を選定に加える', [[0, '加えない'], [0.5, 'ひかえめ'], [1, '標準'], [2, '強め']])}
+  ${sel('hif', 'H.I.Fボーナス', [[1, 'すべて最大'], [0.5, '半分くらい'], [0, 'なし']])}
+  ${sel('trueEnd', 'このアイドルのH.I.F TrueEnd', [[false, 'まだ'], [true, '達成済み']])}
+  </div><p class="sub" style="margin:16px 0 0">1回の育成で起きる回数の見積もりです。自分のプレイに合わせて変えられます。</p><div class="form">${COUNTS.map(([k, l]) => num(k, l + '（回）')).join('')}</div>
+  ${st.ban.length ? `<p class="sub" style="margin:16px 0 4px">使わないことにしたカード</p>${st.ban.map(b => `<button class="btn small" data-unban="${b}">${esc(C[b] ? C[b].name : b)} を戻す</button>`).join(' ')}` : ''}
+  <p class="row" style="margin:16px 0 0"><button class="btn small" data-act="reset">前提を初期値に戻す</button></p>
+  <p class="sub">アイドルは特訓・開花を最後まで進め、『初』とN.I.AのTrueEndを達成した前提です。データは${esc(D.built)}時点の<a style="color:var(--accent)" href="https://seesaawiki.jp/gakumasu/">学マスwiki</a>、上位採用は<a style="color:var(--accent)" href="https://github.com/surisuririsu/gakumas-tools">gakumas-tools</a>（2026年11月時点・キャラごとの集計）によります。評価値は見積もりで、実際の結果とはずれます。</p></details>`;
+}
+
+/* ---------- サポカ ---------- */
+function dropBox(t) {
+  return `<div class="drop panel"><h2 style="font-size:20px">${t}</h2>${reading ? `<p><b>${esc(reading)}</b></p>` : `<p><button class="btn main" data-act="pick">スクショ・画面収録を選ぶ</button></p><p class="sub">ここにファイルを置いても読み込めます</p>`}
+  <div class="sub" style="max-width:560px;margin:14px auto 0;text-align:left">ゲームのサポートカード一覧を、スクロールしながらスクリーンショットで撮るか、画面収録で1本撮ってください。すべて自分の手で操作し、このアプリはできあがった画像だけを読みます。ゲームには接続しません。${/Windows/.test(navigator.userAgent) ? '<br><br><b>PC版の撮り方：</b>学マスの窓を選んで Win＋Alt＋R で録画を始め、一覧を上から下までゆっくりスクロールし、もう一度 Win＋Alt＋R で止めます。「ビデオ」の「キャプチャ」に保存されます。静止画は Win＋Alt＋PrtScn です。' : ''}</div></div>`;
+}
+function vCards() {
+  const ids = Object.keys(st.cards), order = { SSR: 0, SR: 1, R: 2 };
+  const hit = id => (!q.type || C[id].type === q.type) && (!q.text || C[id].name.includes(q.text));
+  const list = ids.filter(hit).sort((a, b) => (st.cards[b].check - st.cards[a].check) || order[C[a].rarity] - order[C[b].rarity] || st.cards[b].uncap - st.cards[a].uncap || (st.cards[b].lv || 0) - (st.cards[a].lv || 0));
+  const add = q.text ? D.cards.filter(c => !st.cards[c.id] && c.name.includes(q.text) && (!q.type || c.type === q.type)).slice(0, 12) : [];
+  return dropBox('手持ちを読み込む') + `<h2>手持ち ${ids.length}枚</h2><div class="row" style="margin-bottom:12px"><input type="search" id="qtext" placeholder="カード名で探す・追加する" value="${esc(q.text)}" style="flex:1;min-width:200px">
+  ${['', 'vo', 'da', 'vi', 'as'].map(t => `<button class="btn ${q.type === t ? 'on' : ''}" data-type="${t}">${t ? T[t] : 'すべて'}</button>`).join('')}</div>
+  <div class="own">${list.map(ownBox).join('')}</div>${ids.length && !list.length && !add.length ? '<p class="sub">当てはまるカードがありません</p>' : ''}
+  ${add.length ? `<h2>持っていないカード</h2><div class="own">${add.map(c => `<div class="card">${thumb(c.id)}<div><div class="name">${tag(c.type)}${esc(c.name)}</div><button class="btn small" data-add="${c.id}">手持ちに加える</button></div></div>`).join('')}</div>` : ''}
+  ${ids.length ? '<p style="margin-top:28px"><button class="btn small" data-act="clear">手持ちをすべて消す</button></p>' : ''}`;
+}
+function ownBox(id) {
+  const c = C[id], o = st.cards[id];
+  return `<div class="card ${o.check ? 'check' : ''}">${thumb(id)}<div><div class="name" style="font-size:14px">${tag(c.type)}${esc(c.name)}</div>${o.check ? `<div style="color:var(--warn);font-size:12px">${o.lv ? '画像によって違う値でした。確かめてください' : '読めませんでした。Lvと凸数を選んでください'}</div>` : ''}
+  <div class="row sub" style="margin-top:4px">Lv<input type="number" data-lv="${id}" aria-label="Lv" min="1" max="${E.CAPS[c.rarity][4]}" value="${o.lv ?? ''}" style="width:62px;padding:2px 6px"><select data-uncap="${id}" aria-label="凸数" style="padding:2px 6px">${o.check ? '<option value="" selected>凸数</option>' : ''}${[0, 1, 2, 3, 4].map(u => `<option value="${u}" ${!o.check && u === o.uncap ? 'selected' : ''}>${pips(u)}</option>`).join('')}</select><button class="btn small" data-del="${id}">外す</button></div></div></div>`;
+}
+
+/* ---------- メモリー ---------- */
+function vMemory() {
+  const i = idol(), m = i ? E.memories(D, i, st.memories) : null;
+  return `<h2>メモリーを登録する</h2><div class="panel"><div class="row"><input type="text" id="mname" list="skills" placeholder="スキルカード名" style="flex:1;min-width:200px"><datalist id="skills">${D.skillNames.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+  <input type="text" id="mnote" placeholder="メモ（カスタマイズなど）" style="flex:1;min-width:160px"><label><input type="checkbox" id="mhif"> H.I.Fアビリティあり</label><button class="btn on" data-act="madd">加える</button></div><p class="sub" style="margin:10px 0 0">メモリーはスクショからの読み取りに対応していないため、手で登録します。</p></div>
+  <h2>登録済み ${st.memories.length}枚</h2>${st.memories.length ? `<div class="panel"><table>${st.memories.map((x, k) => `<tr><td><b>${esc(x.name)}</b>${x.hif ? ' <span class="pill">H.I.Fアビリティ</span>' : ''}<div class="sub">${esc(x.note)}</div></td><td class="r"><button class="btn small" data-mdel="${k}">外す</button></td></tr>`).join('')}</table></div>` : '<p class="sub">まだありません</p>'}
+  ${m && m.want.length ? `<h2>${esc(i.chara)}の上位100件で多いスキルカード</h2><div class="panel"><table>${m.want.map(w => `<tr><td>${esc(w.name)}</td><td class="num">${w.n}/100</td><td class="r">${w.have ? '<span style="color:var(--ok)">登録済み</span>' : `<button class="btn small" data-madd="${esc(w.name.replace(/\++$/, ''))}">持っている</button>`}</td></tr>`).join('')}</table></div>` : ''}`;
+}
+
+/* ---------- アイドル ---------- */
+function vIdol() {
+  const cs = [...new Set(D.idols.map(i => i.chara))];
+  const list = D.idols.filter(i => (!q.idol || i.chara === q.idol) && (!q.rar || i.rarity === q.rar));
+  return `<div class="row" style="margin-bottom:8px">${['SSR', 'SR', 'R'].map(r => `<button class="btn ${q.rar === r ? 'on' : ''}" data-rar="${r}">${r}</button>`).join('')}</div>
+  <div class="row" style="margin-bottom:16px"><button class="btn small ${q.idol ? '' : 'on'}" data-chara="">全員</button>${cs.map(c => `<button class="btn small ${q.idol === c ? 'on' : ''}" data-chara="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <div class="idols">${list.map(i => `<button class="idol ${st.idol === idolKey(i) ? 'on' : ''}" data-idol="${esc(idolKey(i))}"><div class="name">${esc(i.title)}</div><div class="sub">${esc(i.chara)}・${PLAN[i.plan]}・${esc(i.effect)}<br><span class="num">パラボ ${i.para.map((v, k) => T[E.S[k]] + v).join(' / ')}</span></div></button>`).join('')}</div>`;
+}
+
+function draw() {
+  $('#nav').innerHTML = [['build', '編成'], ['cards', 'サポカ'], ['memory', 'メモリー'], ['idol', 'アイドル']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  const f = document.activeElement && document.activeElement.id, pos = f && document.activeElement.selectionStart;
+  $('#main').innerHTML = { build: vBuild, cards: vCards, memory: vMemory, idol: vIdol }[tab]();
+  if (f === 'qtext' && $('#qtext')) { $('#qtext').focus(); $('#qtext').setSelectionRange(pos, pos); }
+  const p = $('#prem'); if (p) p.ontoggle = () => (premOpen = p.open);
+}
+async function refresh() {
+  const r = await (await fetch('/api/state')).json();
+  st = r.state; thumbs = new Set(r.thumbs); stamp = Date.now();
+}
+async function readFiles(files) {
+  files = [...files].filter(f => /^(image|video)\//.test(f.type) || /\.(png|jpe?g|heic|webp|mov|mp4|m4v)$/i.test(f.name));
+  if (!files.length || reading) { if (!files.length) toast('画像か動画のファイルを選んでください'); return; }
+  const batch = String(Date.now()); let found = 0, fresh = 0, upd = 0, none = [], bad = '';
+  await saving;
+  for (let i = 0; i < files.length; i++) {
+    reading = `読み取っています… ${i + 1}/${files.length}`; draw();
+    try {
+      const r = await fetch('/api/read', { method: 'POST', body: files[i], headers: { 'X-File-Name': encodeURIComponent(files[i].name), 'X-Batch': batch } });
+      const j = await r.json();
+      if (!r.ok) { bad = j.error; continue; }
+      found += j.result.found; fresh += j.result.new; upd += j.result.changed; if (!j.result.found) none.push(files[i].name);
+    } catch (e) { bad = 'アプリとの接続が切れました。開き直してください'; break; }
+  }
+  reading = null;
+  try { await refresh(); } catch (e) { /* 下の案内に任せる */ }
+  const chk = Object.values(st.cards).filter(c => c.check).length;
+  toast(bad ? bad : !found ? 'サポートカードの一覧が見つかりませんでした' : `新しく${fresh}枚、更新${upd}枚${chk ? `・要確認${chk}枚` : ''}${none.length ? `・読めないファイル${none.length}個` : ''}`);
+  tab = chk || !st.idol ? (chk ? 'cards' : 'idol') : 'build';
+  calc(); draw(); scrollTo(0, 0);
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.tab) { tab = d.tab; draw(); scrollTo(0, 0); }
+  else if (d.act === 'pick') $('#file').click();
+  else if (d.act === 'prem') { premOpen = true; $('#prem').open = true; $('#prem').scrollIntoView({ behavior: 'smooth' }); }
+  else if (d.act === 'reset') { st.opts = {}; changed(); }
+  else if (d.act === 'clear') { if (confirm('登録した手持ちをすべて消します。元に戻せません。よろしいですか？')) { st.cards = {}; st.fixed = []; changed(); } }
+  else if (d.act === 'madd') { const n = $('#mname').value.trim(); if (!n) return toast('スキルカード名を入れてください'); st.memories.push({ name: n, note: $('#mnote').value.trim(), hif: $('#mhif').checked }); save(); draw(); $('#mname').focus(); }
+  else if (d.madd) { st.memories.push({ name: d.madd, note: '', hif: false }); save(); draw(); }
+  else if (d.mdel) { st.memories.splice(+d.mdel, 1); save(); draw(); }
+  else if (d.idol) { st.idol = d.idol; res = null; tab = 'build'; changed(); scrollTo(0, 0); }
+  else if (d.fix) { const k = st.fixed.indexOf(d.fix); if (k >= 0) st.fixed.splice(k, 1); else if (st.fixed.length >= 5) return toast('固定できるのは5枚までです'); else st.fixed.push(d.fix); changed(); }
+  else if (d.ban) { st.ban.push(d.ban); st.fixed = st.fixed.filter(x => x !== d.ban); changed(); }
+  else if (d.unban) { st.ban = st.ban.filter(x => x !== d.unban); changed(); }
+  else if (d.add) { st.cards[d.add] = { lv: null, uncap: 0, check: false }; changed(); }
+  else if (d.del) { delete st.cards[d.del]; st.fixed = st.fixed.filter(x => x !== d.del); changed(); }
+  else if ('type' in d) { q.type = d.type; draw(); }
+  else if ('chara' in d) { q.idol = d.chara; draw(); }
+  else if (d.rar) { q.rar = d.rar; draw(); }
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'qtext' && !ev.isComposing) { q.text = ev.target.value.trim(); draw(); } });
+document.addEventListener('compositionend', ev => { if (ev.target.id === 'qtext') { q.text = ev.target.value.trim(); draw(); } });
+document.addEventListener('change', ev => {
+  const t = ev.target, d = t.dataset;
+  if (t.id === 'file') { readFiles(t.files).finally(() => (t.value = '')); }
+  else if (d.opt) {
+    let v = t.value;
+    if (v === 'true' || v === 'false') v = v === 'true'; else if (t.type === 'number' || (d.opt !== 'rentalId' && d.opt !== 'levelMode')) v = Math.max(0, Number(v) || 0);
+    if (d.opt === 'star') v = Math.min(1335, v);
+    st.opts[d.opt] = v; changed();
+  } else if (d.lv) {
+    const o = st.cards[d.lv], caps = E.CAPS[C[d.lv].rarity]; o.lv = t.value ? Math.min(caps[4], Math.max(1, Math.round(+t.value))) : null;
+    if (o.lv) { const min = caps.findIndex(c => c >= o.lv); if (o.uncap < min) o.uncap = min; }
+    changed();
+  } else if (d.uncap && t.value !== '') {
+    const o = st.cards[d.uncap], cap = E.CAPS[C[d.uncap].rarity][+t.value]; o.uncap = +t.value; o.check = false; if (o.lv > cap) o.lv = cap;
+    changed();
+  }
+});
+document.addEventListener('dragover', ev => { ev.preventDefault(); document.body.classList.add('over'); });
+document.addEventListener('dragleave', ev => { if (!ev.relatedTarget) document.body.classList.remove('over'); });
+document.addEventListener('drop', ev => { ev.preventDefault(); document.body.classList.remove('over'); readFiles(ev.dataTransfer.files); });
+setInterval(() => fetch('/api/ping').catch(() => {}), 300000);      // 開いている間はサーバーを止めない
+(async () => {
+  try {
+    D = await (await fetch('/data.json')).json(); D.cards.forEach(c => (C[c.id] = c));
+    await refresh(); calc(); draw();
+  } catch (e) { $('#main').innerHTML = '<div class="note warn">読み込めませんでした。アプリを開き直してください。</div>'; }
+})();
+</script>
+</body>
+</html>
