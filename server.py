@@ -6,7 +6,7 @@
 
 本人のデータは my/ に置く（state.json と、スクショから切り出した小さなカード画像）。
 """
-import json, os, re, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser
+import hashlib, json, os, re, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -17,6 +17,9 @@ PORT = int(os.environ.get("GAKUMAS_PORT", 8771))
 URL = f"http://127.0.0.1:{PORT}/"
 IDLE_LIMIT = 30 * 60
 MAX_UPLOAD = 1500 * 1024 * 1024
+PAGES = ROOT / "wiki"                         # 利用者が保存した wiki のページ
+BUILD = hashlib.sha1(repr([str(ROOT)] + [(p.name, p.stat().st_mtime_ns) for d in (ROOT, ROOT / "tools", ROOT / "web")
+                                         for p in sorted(d.glob("*")) if p.suffix in (".py", ".js", ".html")]).encode()).hexdigest()[:12]
 FILES = {"/": ("web/index.html", "text/html"), "/engine.js": ("web/engine.js", "text/javascript"),
          "/worker.js": ("web/worker.js", "text/javascript"), "/data.json": ("data/data.json", "application/json")}
 EMPTY = {"idol": None, "cards": {}, "memories": [], "opts": {}, "fixed": [], "ban": []}
@@ -24,6 +27,11 @@ EMPTY = {"idol": None, "cards": {}, "memories": [], "opts": {}, "fixed": [], "ba
 last_seen = time.monotonic()
 lock = threading.Lock()
 batches = {}      # 1回の取り込みで選ばれた複数ファイルの読み取り結果
+
+
+def ready():
+    """カードのデータが用意できているか。"""
+    return (ROOT / "data/data.json").exists() and any((ROOT / "cache/ref").glob("*.png"))
 
 
 def load():
@@ -82,6 +90,34 @@ def read_upload(batch, name, path):
     return {"result": result, "state": state}
 
 
+def add_page(name, body):
+    """保存したページを1つ受け取って置く。"""
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", Path(name).name)[-120:]
+    if Path(name).suffix.lower() not in (".mhtml", ".mht", ".html", ".htm"):
+        raise ValueError("ブラウザで保存したページを選んでください")
+    PAGES.mkdir(exist_ok=True)
+    (PAGES / name).write_bytes(body)
+
+
+def import_pages():
+    """置いてあるページからカードのデータを作り直す。"""
+    sys.path[:0] = [p for p in [str(ROOT / "tools")] if p not in sys.path]
+    import import_data
+    PAGES.mkdir(exist_ok=True)
+    with lock:
+        got = import_data.build(PAGES)
+        for f in got["files"]:
+            if not f["page"]:
+                (PAGES / f["name"]).unlink(missing_ok=True)      # 関係のないページを溜めない
+        bad = [] if got["lost"] else import_data.install(got)
+        if not got["lost"]:
+            import recognize
+            for f in (recognize.index, recognize.rarity, recognize.reference):
+                f.cache_clear()
+    return {"files": got["files"], "pages": got["pages"], "lost": got["lost"], "cards": len(got["cards"]), "noimage": len(bad),
+            "ready": ready(), "done": not got["lost"] and len(bad) <= len(got["cards"]) / 2}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -109,10 +145,10 @@ class Handler(BaseHTTPRequestHandler):
             f, ctype = FILES[path]
             return self.send(200, (ROOT / f).read_bytes(), ctype)
         if path == "/api/ping":
-            return self.send(200, {"app": "gakumas-hensei"})
+            return self.send(200, {"app": "gakumas-hensei", "build": BUILD})
         if path == "/api/state":
             thumbs = [p.stem for p in THUMB.glob("*.jpg")] if THUMB.exists() else []
-            return self.send(200, {"state": load(), "thumbs": thumbs})
+            return self.send(200, {"state": load(), "thumbs": thumbs, "ready": ready()})
         if (m := re.fullmatch(r"/thumb/(SP_\w+)\.jpg", path)) and (THUMB / f"{m[1]}.jpg").exists():
             return self.send(200, (THUMB / f"{m[1]}.jpg").read_bytes(), "image/jpeg")
         self.send(404, {"error": "not found"})
@@ -129,6 +165,16 @@ class Handler(BaseHTTPRequestHandler):
                 with lock:
                     save(state)
                 return self.send(200, {"ok": True})
+            if self.path == "/api/quit":
+                self.send(200, {"ok": True})
+                return threading.Thread(target=lambda: (self.server.shutdown(), self.server.server_close()), daemon=True).start()
+            if self.path == "/api/page":
+                if size > 100 * 1024 * 1024:
+                    raise ValueError("ファイルが大きすぎます")
+                add_page(urllib.parse.unquote(self.headers.get("X-File-Name", "")), self.rfile.read(size))
+                return self.send(200, {"ok": True})
+            if self.path == "/api/import":
+                return self.send(200, import_pages())
             if self.path == "/api/read":
                 if size > MAX_UPLOAD:
                     raise ValueError("ファイルが大きすぎます（1.5GB まで）")
@@ -154,11 +200,26 @@ class Server(ThreadingHTTPServer):
 
 
 def running():
+    """すでに動いているか。アプリを新しくしたあとに古い本体が残っていたら、止めてから False を返す。"""
+    def ping():
+        try:
+            with urllib.request.urlopen(URL + "api/ping", timeout=1) as r:
+                d = json.load(r)
+                return d if d.get("app") == "gakumas-hensei" else None
+        except Exception:
+            return None
+    d = ping()
+    if not d or d.get("build") == BUILD:
+        return bool(d)
     try:
-        with urllib.request.urlopen(URL + "api/ping", timeout=1) as r:
-            return json.load(r).get("app") == "gakumas-hensei"
+        urllib.request.urlopen(urllib.request.Request(URL + "api/quit", data=b""), timeout=3).close()
     except Exception:
-        return False
+        return True                                  # 止め方を知らない古い版。そのまま使う
+    for _ in range(40):
+        if not ping():
+            return False
+        time.sleep(0.25)
+    return True
 
 
 def start(idle=True):
@@ -174,8 +235,9 @@ def start(idle=True):
         srv.shutdown()
 
     def warm():                                      # 初回の読み取りを待たせないよう、先に索引を作っておく
-        import recognize
-        recognize.index()
+        if ready():
+            import recognize
+            recognize.index()
 
     if idle:
         threading.Thread(target=watchdog, daemon=True).start()

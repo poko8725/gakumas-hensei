@@ -2,6 +2,7 @@
 importScripts('/engine.js');
 let data = null;
 onmessage = async ev => {
+  if (ev.data.reload) { data = null; return; }
   const { id, title, owned, opt } = ev.data;
   try {
     if (!data) data = await (await fetch('/data.json')).json();
