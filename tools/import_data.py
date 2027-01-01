@@ -1,16 +1,17 @@
-"""保存した wiki のページから、アプリが使う data/data.json と cache/ref/ を作る。
+"""保存した wiki のページから、アプリが使う カードデータ（data.json と ref/）を作る。置き場所は place.py。
 
   python tools/import_data.py <保存したページのあるフォルダ>
 
 通信は一切しない。読むのは、利用者が自分のブラウザで保存したファイルだけ。手順は docs/データの用意.md。
 """
-import csv, datetime, email, email.policy, html, json, re, sys, urllib.parse
+import csv, datetime, email, email.policy, html, json, plistlib, re, sys, urllib.parse
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(Path(__file__).resolve().parent)]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT)]
 from effects import STAT, parse, plain
+from place import DATA, REF
 
 BUNDLED = ROOT / "data/gakumas-tools"
 CAPS = {"SSR": (40, 45, 50, 55, 60), "SR": (30, 35, 40, 45, 50), "R": (20, 25, 30, 35, 40)}
@@ -98,6 +99,14 @@ def pages(folder):
             body = next((p for p in parts.values() if p.get_content_type() == "text/html"), None)
             if body is not None:
                 yield Tables(decode(body.get_payload(decode=True))), lambda s, q=parts: q[s].get_payload(decode=True) if s in q else None, path
+        elif kind == ".webarchive":                         # Safari の保存形式
+            try:
+                arc = plistlib.loads(path.read_bytes())
+                raw = arc["WebMainResource"]["WebResourceData"]
+                parts = {r["WebResourceURL"]: r["WebResourceData"] for r in arc.get("WebSubresources", [])}
+            except (plistlib.InvalidFileException, KeyError, TypeError, ValueError):
+                continue
+            yield Tables(decode(raw)), lambda s, q=parts: q.get(s), path
         elif kind in (".html", ".htm") and not any(p.name.endswith("_files") for p in path.parents):
             def read(src, base=path.parent):
                 name = urllib.parse.unquote(src)
@@ -312,7 +321,7 @@ def install(got):
     import cv2
     import numpy as np
     extra = json.loads((BUNDLED / "extra.json").read_text(encoding="utf-8"))
-    ref, bad = ROOT / "cache/ref", []
+    ref, bad = REF, []
     ref.mkdir(parents=True, exist_ok=True)
     ready = {}
     for c in got["cards"]:
@@ -328,9 +337,9 @@ def install(got):
         png.tofile(str(ref / f"{cid}.png"))
     data = {"built": datetime.date.today().isoformat(), "cards": [{k: v for k, v in c.items() if k != "exact"} for c in got["cards"]],
             "idols": got["idols"], "trueEnd": got["ends"], **extra}
-    tmp = ROOT / "data/data.tmp"
+    tmp = DATA.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(ROOT / "data/data.json")
+    tmp.replace(DATA)
     return bad
 
 
@@ -345,7 +354,7 @@ def main(argv):
         sys.exit("\n次のページが見つかりません。保存し直してください: " + "、".join(got["lost"]))
     cards, bad = got["cards"], install(got)
     if len(bad) > len(cards) / 2:
-        sys.exit("\nカードの絵が入っていません。種類を「Webページ、1つのファイル」にして保存し直してください。")
+        sys.exit("\nカードの絵が入っていません。種類を「Webページ、1つのファイル」（Safari は「Webアーカイブ」）にして保存し直してください。")
     print(f"\nカード {len(cards)}枚（画像 {len(cards) - len(bad)}枚）、アイドル {len(got['idols'])}人分を用意しました。")
     unknown = [c for c in cards if not c["known"]]
     if unknown:

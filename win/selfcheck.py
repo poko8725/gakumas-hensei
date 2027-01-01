@@ -1,11 +1,12 @@
 """セットアップの最後に、この PC で本当に動くかを確かめる。失敗したら 0 以外で終わる。"""
-import json, os, platform, sys, tempfile, time, traceback, urllib.parse, urllib.request
+import json, os, platform, shutil, sys, tempfile, time, traceback, urllib.parse, urllib.request
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr = sys.stdout
 APP = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(APP))
+import place as REAL
 bad = 0
 
 
@@ -21,21 +22,24 @@ def check(name, f):
 
 print(platform.platform(), platform.machine(), "Python", platform.python_version())
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-    os.environ["GAKUMAS_PORT"], os.environ["GAKUMAS_MY"] = "8779", str(Path(tmp) / "手持ち")
+    os.environ["GAKUMAS_PORT"], os.environ["GAKUMAS_HOME"] = "8779", str(Path(tmp) / "データ")
+    shutil.copytree(REAL.REF, Path(tmp) / "データ/ref")
+    shutil.copy(REAL.DATA, Path(tmp) / "データ/data.json")
+    del sys.modules["place"]
     import cv2
     import numpy as np
     import recognize
     import server
     folder = Path(tmp) / "確認用 フォルダ"
     folder.mkdir()
-    ids = sorted(p.stem for p in (APP / "cache/ref").glob("SP_SSR_*.png"))[:30]
+    ids = sorted(p.stem for p in REAL.REF.glob("SP_SSR_*.png"))[:30]
 
     def sheet():
         """参照画像を一覧と同じ間隔で並べた、確認用の画面を作る。"""
         w, dx, dy = 326, 338, 196
         im = np.full((60 + dy * 10, 60 + dx * 3, 3), 245, np.uint8)
         for k, i in enumerate(ids):
-            a = cv2.resize(recognize.load_image(APP / "cache/ref" / f"{i}.png"), (w, 181), interpolation=cv2.INTER_CUBIC)
+            a = cv2.resize(recognize.load_image(REAL.REF / f"{i}.png"), (w, 181), interpolation=cv2.INTER_CUBIC)
             y, x = 30 + dy * (k // 3), 30 + dx * (k % 3)
             im[y:y + 181, x:x + w] = a
         return im

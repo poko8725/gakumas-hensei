@@ -4,24 +4,24 @@
   server.py            起動してブラウザで開く
   server.py --no-open  起動だけ（アプリの窓から使うとき）
 
-本人のデータは my/ に置く（state.json と、スクショから切り出した小さなカード画像）。
+本人のデータは、アプリ本体とは別の場所に置く（place.py）。
 """
-import hashlib, json, os, re, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser
+import hashlib, io, json, os, re, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-WEB, MY = ROOT / "web", Path(os.environ.get("GAKUMAS_MY") or ROOT / "my")
+import place
+from place import DATA, MY, PAGES, REF, ROOT
+
 STATE, THUMB = MY / "state.json", MY / "thumb"
 PORT = int(os.environ.get("GAKUMAS_PORT", 8771))
 URL = f"http://127.0.0.1:{PORT}/"
 IDLE_LIMIT = 30 * 60
 MAX_UPLOAD = 1500 * 1024 * 1024
-PAGES = ROOT / "wiki"                         # 利用者が保存した wiki のページ
 BUILD = hashlib.sha1(repr([str(ROOT)] + [(p.name, p.stat().st_mtime_ns) for d in (ROOT, ROOT / "tools", ROOT / "web")
                                          for p in sorted(d.glob("*")) if p.suffix in (".py", ".js", ".html")]).encode()).hexdigest()[:12]
 FILES = {"/": ("web/index.html", "text/html"), "/engine.js": ("web/engine.js", "text/javascript"),
-         "/worker.js": ("web/worker.js", "text/javascript"), "/data.json": ("data/data.json", "application/json")}
+         "/worker.js": ("web/worker.js", "text/javascript"), "/data.json": (DATA, "application/json")}
 EMPTY = {"idol": None, "cards": {}, "memories": [], "opts": {}, "fixed": [], "ban": []}
 
 last_seen = time.monotonic()
@@ -31,7 +31,7 @@ batches = {}      # 1回の取り込みで選ばれた複数ファイルの読�
 
 def ready():
     """カードのデータが用意できているか。"""
-    return (ROOT / "data/data.json").exists() and any((ROOT / "cache/ref").glob("*.png"))
+    return DATA.exists() and any(REF.glob("*.png"))
 
 
 def load():
@@ -41,7 +41,7 @@ def load():
 
 
 def save(state):
-    MY.mkdir(exist_ok=True)
+    MY.mkdir(parents=True, exist_ok=True)
     tmp = STATE.with_suffix(".tmp")
     tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(STATE)
@@ -90,12 +90,46 @@ def read_upload(batch, name, path):
     return {"result": result, "state": state}
 
 
+def pack():
+    """手持ちの登録を、別の PC へ持っていける1つのファイルにまとめる。"""
+    b = io.BytesIO()
+    with lock, zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("state.json", json.dumps({"app": "gakumas-hensei", "state": load()}, ensure_ascii=False, indent=1))
+        for p in sorted(THUMB.glob("SP_*.jpg")):
+            z.write(p, f"thumb/{p.name}")
+    return b.getvalue()
+
+
+def unpack(body):
+    """pack() で作ったファイルから手持ちを戻す。それまでの登録は before-restore.json に残す。"""
+    try:
+        with zipfile.ZipFile(io.BytesIO(body)) as z:
+            if sum(i.file_size for i in z.infolist()) > 200 * 1024 * 1024:
+                raise ValueError("ファイルが大きすぎます")
+            d = json.loads(z.read("state.json"))
+            if d.get("app") != "gakumas-hensei":
+                raise KeyError
+            state = clean(d["state"])
+            thumbs = {m[1]: z.read(n) for n in z.namelist() if (m := re.fullmatch(r"thumb/(SP_(?:SSR|SR|R)_\d+\.jpg)", n))}
+    except (zipfile.BadZipFile, KeyError, AttributeError, UnicodeDecodeError, json.JSONDecodeError):
+        raise ValueError("このアプリで書き出したファイルではありません") from None
+    with lock:
+        if STATE.exists():
+            (MY / "before-restore.json").write_bytes(STATE.read_bytes())
+        THUMB.mkdir(parents=True, exist_ok=True)
+        for name, raw in thumbs.items():
+            if raw[:2] == b"\xff\xd8":
+                (THUMB / name).write_bytes(raw)
+        save(state)
+    return {"cards": len(state["cards"])}
+
+
 def add_page(name, body):
     """保存したページを1つ受け取って置く。"""
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", Path(name).name)[-120:]
-    if Path(name).suffix.lower() not in (".mhtml", ".mht", ".html", ".htm"):
+    if Path(name).suffix.lower() not in (".mhtml", ".mht", ".html", ".htm", ".webarchive"):
         raise ValueError("ブラウザで保存したページを選んでください")
-    PAGES.mkdir(exist_ok=True)
+    PAGES.mkdir(parents=True, exist_ok=True)
     (PAGES / name).write_bytes(body)
 
 
@@ -103,7 +137,7 @@ def import_pages():
     """置いてあるページからカードのデータを作り直す。"""
     sys.path[:0] = [p for p in [str(ROOT / "tools")] if p not in sys.path]
     import import_data
-    PAGES.mkdir(exist_ok=True)
+    PAGES.mkdir(parents=True, exist_ok=True)
     with lock:
         got = import_data.build(PAGES)
         for f in got["files"]:
@@ -144,6 +178,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in FILES:
             f, ctype = FILES[path]
             return self.send(200, (ROOT / f).read_bytes(), ctype)
+        if path == "/api/backup":
+            return self.send(200, pack(), "application/octet-stream")
         if path == "/api/ping":
             return self.send(200, {"app": "gakumas-hensei", "build": BUILD})
         if path == "/api/state":
@@ -173,6 +209,10 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("ファイルが大きすぎます")
                 add_page(urllib.parse.unquote(self.headers.get("X-File-Name", "")), self.rfile.read(size))
                 return self.send(200, {"ok": True})
+            if self.path == "/api/restore":
+                if size > 100 * 1024 * 1024:
+                    raise ValueError("ファイルが大きすぎます")
+                return self.send(200, unpack(self.rfile.read(size)))
             if self.path == "/api/import":
                 return self.send(200, import_pages())
             if self.path == "/api/read":
@@ -224,6 +264,7 @@ def running():
 
 def start(idle=True):
     """サーバーを別スレッドで動かし始める。"""
+    place.bring()
     srv = Server(("127.0.0.1", PORT), Handler)
 
     def watchdog():

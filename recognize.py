@@ -12,7 +12,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent
+from place import DATA, REF, ROOT
+
 MARGIN_X, MARGIN_Y = 12, 26    # タイルを切り出すときの余白（横幅 326 に揃えた座標）
 SURE = 0.6                     # これ以上なら数字を読めたとみなす
 REF_W = 320
@@ -33,7 +34,7 @@ def load_image(path, mode=cv2.IMREAD_COLOR):
 def index():
     sift = cv2.SIFT_create(nfeatures=PER_REF, contrastThreshold=0.02)
     ids, pts, des, owner = [], [], [], []
-    for f in sorted((ROOT / "cache/ref").glob("*.png")):
+    for f in sorted(REF.glob("*.png")):
         im = load_image(f, cv2.IMREAD_GRAYSCALE)
         im = cv2.resize(im, (REF_W, round(REF_W * im.shape[0] / im.shape[1])), interpolation=cv2.INTER_CUBIC)
         k, d = sift.detectAndCompute(im, None)
@@ -189,7 +190,7 @@ def frame_tiles(im, found):
 
 @lru_cache(maxsize=None)
 def reference(cid):
-    im = load_image(ROOT / f"cache/ref/{cid}.png")
+    im = load_image(REF / f"{cid}.png")
     return cv2.resize(im, (REF_W, round(REF_W * im.shape[0] / im.shape[1])), interpolation=cv2.INTER_CUBIC)
 
 
@@ -253,7 +254,7 @@ def digits():
 
 @lru_cache(maxsize=1)
 def rarity():
-    return {c["id"]: c["rarity"] for c in json.loads((ROOT / "data/data.json").read_text(encoding="utf-8"))["cards"]}
+    return {c["id"]: c["rarity"] for c in json.loads(DATA.read_text(encoding="utf-8"))["cards"]}
 
 
 def cut(im, g, x, y):
@@ -437,6 +438,6 @@ def read_file(path):
 
 if __name__ == "__main__":
     import sys
-    names = {c["id"]: c["name"] for c in json.loads((ROOT / "data/data.json").read_text(encoding="utf-8"))["cards"]}
+    names = {c["id"]: c["name"] for c in json.loads(DATA.read_text(encoding="utf-8"))["cards"]}
     for r in merge([r for f in sys.argv[1:] for r in read_file(f)]).values():
         print(r["id"], names[r["id"]], "要確認" if r["check"] else f"Lv{r['lv']} {r['uncap']}凸")
