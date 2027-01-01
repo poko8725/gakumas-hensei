@@ -18,10 +18,21 @@
 
 画像や手持ちのデータを外へ送りません。ゲーム本体にも触れません。
 
-## 使い方（Windows）
+## 使い方
 
-1. [配布ページ](https://github.com/poko8725/gakumas-hensei/releases/latest)から `gakumas-hensei-windows.zip` をダウンロードします。
-2. zipを右クリックして「すべて展開」を選び、中の「**はじめる**」をダブルクリックします。「WindowsによってPCが保護されました」と出たら「詳細情報」→「実行」を押します。個人が作ったアプリで、署名を付けていないために出る表示です。
+WindowsとMac（macOS 15以降）で使えます。
+
+1. [配布ページ](https://github.com/poko8725/gakumas-hensei/releases/latest)から、自分の機種のものをダウンロードします。
+
+   | 機種 | ファイル |
+   |---|---|
+   | Windows | `gakumas-hensei-windows.zip` |
+   | Mac（M1以降） | `gakumas-hensei-mac-arm64.zip` |
+   | Mac（Intel） | `gakumas-hensei-mac-x86_64.zip` |
+
+2. 展開して開きます。個人が作ったアプリで署名を付けていないため、最初だけ確認の表示が出ます。
+   - **Windows**: zipを右クリックして「すべて展開」を選び、中の「**はじめる**」をダブルクリックします。「WindowsによってPCが保護されました」と出たら「詳細情報」→「実行」を押します。
+   - **Mac**: 「**学マス編成**」を「アプリケーション」に移してダブルクリックします。開けないと出たら、「システム設定」→「プライバシーとセキュリティ」の下のほうにある「このまま開く」を押します。
 3. 最初の1回だけ、画面の案内に沿って学マスwikiの3ページを保存して入れます。カードの絵と能力は、権利の関係でアプリに入れていないためです。
 
    ![はじめの画面](docs/images/setup.png)
@@ -30,6 +41,15 @@
 5. 育てるアイドルを選ぶと、編成が出ます。
 
 うまくいかないときは[データの用意](docs/データの用意.md)も見てください。
+
+## 手持ちの登録
+
+登録はPCの中に保存されます。アプリを新しい版に入れ替えても消えません。「サポカ」の下のほうにある「書き出す」で1つのファイルにでき、別のPCやMacでも戻せます。
+
+| | 保存場所 |
+|---|---|
+| Windows | `%APPDATA%\GakumasHensei` |
+| Mac | `~/Library/Application Support/GakumasHensei` |
 
 ## 知っておいてほしいこと
 
@@ -55,7 +75,10 @@ python server.py
 | `server.py` | 画面とデータを出すサーバー（`127.0.0.1` だけで待ち受け） |
 | `web/engine.js` | 育成の見積もりと編成選び |
 | `tools/import_data.py` | 保存したwikiのページをデータに変換する |
+| `place.py` | 利用者のデータの置き場所 |
 | `tools/package.py` | Windows向けの配布用zipを作る |
+| `mac/build.sh` | Mac向けの配布用zipを作る（GitHub Actionsの`mac`で動かせる） |
+| `tests/smoke.py` | ゲームの絵を使わない動作確認 |
 | `win/selfcheck.py` | 動作確認（カードデータを用意したあとに実行） |
 
 ## 出典
