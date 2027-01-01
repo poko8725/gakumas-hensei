@@ -85,3 +85,7 @@ python server.py
 
 - カードデータ: [学園アイドルマスターwiki](https://seesaawiki.jp/gakumasu/)（利用者が各自で保存）
 - 上位編成の採用数など: [surisuririsu/gakumas-tools](https://github.com/surisuririsu/gakumas-tools)（BSD 3-Clause、[ライセンス](licenses/gakumas-tools.txt)）
+
+## ライセンス
+
+プログラムは[MIT License](LICENSE)です。`data/gakumas-tools/` は元のBSD 3-Clauseに従います。ゲームの名称、カード名、画面の画像の権利は、それぞれの権利者にあります。

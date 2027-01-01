@@ -25,7 +25,7 @@ tar -xzf "$W/$FILE" -C "$R" --exclude "$L/test" --exclude "$L/idlelib" --exclude
   --exclude "python/lib/libtk*" --exclude "python/include" --exclude "python/share" --exclude "__pycache__"
 "$W/full/python/bin/python3" -m pip install --quiet --disable-pip-version-check --no-compile --only-binary :all: --target "$R/lib" -r requirements.txt
 # git に登録したファイルだけを入れる（手持ちや wiki 由来のデータを混ぜない）
-git ls-files -z recognize.py server.py place.py data web tools/effects.py tools/import_data.py licenses mac/launch.py > "$W/list"
+git ls-files -z recognize.py server.py place.py data web tools/effects.py tools/import_data.py LICENSE licenses mac/launch.py > "$W/list"
 tar --null -T "$W/list" -cf - | tar -xf - -C "$R/app"
 "$W/full/python/bin/python3" -m compileall -q --invalidation-mode unchecked-hash "$R/$L" "$R/lib" "$R/app" || true
 
